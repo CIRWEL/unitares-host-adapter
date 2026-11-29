@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Optional
 
 Action = Literal["proceed", "guide", "pause", "reject"]
-ResponseMode = Literal["minimal", "compact", "standard", "full", "auto", "lite"]
+ResponseMode = Literal["minimal", "compact", "standard", "full", "auto", "lite", "receipt"]
 
 
 @dataclass(frozen=True)

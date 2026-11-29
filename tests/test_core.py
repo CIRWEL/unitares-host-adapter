@@ -491,7 +491,8 @@ async def test_server_generated_sync_state_contract(case):
     assert verdict.action == case["expected_action"]
     assert verdict.raw is case["response"]
     assert transport.calls[-1][1]["client_session_id"] == "csid-1"
-    assert verdict.message
+    if case["response"].get("schema") != "sync_state.receipt.v1" or case["expected_action"] != "proceed":
+        assert verdict.message
     if "margin" in case["payload"].get("decision", {}):
         assert verdict.margin == "tight"
     gate = await adapter.gate("Read", {})
@@ -657,3 +658,82 @@ async def test_checkin_without_afferents_sends_no_sensor_data():
     await a.on_session_start("s-1")
     await a.checkin("turn")
     assert "sensor_data" not in t.calls[-1][1]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("receipt", "expected_action", "expected_message", "expected_blocks"),
+    [
+        (
+            {
+                "success": True,
+                "tool": "sync_state",
+                "schema": "sync_state.receipt.v1",
+                "action": "proceed",
+                "risk_score": 0.21,
+                "checkpoint": {"checkpoint_id": "cp-1", "seq": 1, "status": "accepted"},
+            },
+            "proceed",
+            "",
+            False,
+        ),
+        (
+            {
+                "success": True,
+                "tool": "sync_state",
+                "schema": "sync_state.receipt.v1",
+                "action": "proceed",
+                "sub_action": "guide",
+                "risk_score": 0.44,
+                "reason": "Drift rising - narrow scope.",
+                "checkpoint": {"checkpoint_id": "cp-2", "seq": 2, "status": "accepted"},
+            },
+            "guide",
+            "Drift rising - narrow scope.",
+            False,
+        ),
+        (
+            {
+                "success": True,
+                "tool": "sync_state",
+                "schema": "sync_state.receipt.v1",
+                "action": "proceed",
+                "risk_score": 0.42,
+                "recovery_hint": "Risk elevated; call self_recovery(action='review') if paused.",
+                "checkpoint": {"checkpoint_id": "cp-3", "seq": 3, "status": "accepted"},
+            },
+            "proceed",
+            "Risk elevated; call self_recovery(action='review') if paused.",
+            False,
+        ),
+        (
+            {
+                "success": True,
+                "tool": "sync_state",
+                "schema": "sync_state.receipt.v1",
+                "action": "pause",
+                "sub_action": "reject",
+                "risk_score": 0.82,
+                "reason": "Risk crossed the pause threshold.",
+                "next_action": "Paused - stop this line of work and call request_review(...).",
+                "checkpoint": {"checkpoint_id": "cp-4", "seq": 4, "status": "accepted"},
+            },
+            "pause",
+            "Risk crossed the pause threshold.",
+            True,
+        ),
+    ],
+)
+async def test_sync_state_receipt_v1_shapes_parse_cleanly(
+    receipt, expected_action, expected_message, expected_blocks
+):
+    transport = EnvelopeTransport(receipt)
+    adapter = UnitaresAdapter(transport)
+    await adapter.on_session_start("host-session")
+    verdict = await adapter.checkin("milestone", response_mode="receipt")
+    assert transport.calls[-1][1]["response_mode"] == "receipt"
+    assert verdict.action == expected_action
+    assert verdict.message == expected_message
+    assert verdict.blocks is expected_blocks
+    assert verdict.margin is None
+    assert verdict.raw is receipt
