@@ -722,6 +722,20 @@ async def test_checkin_without_afferents_sends_no_sensor_data():
             "Risk crossed the pause threshold.",
             True,
         ),
+        (
+            {
+                "success": True,
+                "tool": "sync_state",
+                "schema": "sync_state.receipt.v1",
+                "action": "pause",
+                "sub_action": "reject",
+                "verdict_caveat": "Verdict is an estimate, not a validated judgment.",
+                "checkpoint": {"checkpoint_id": "cp-5", "seq": 5, "status": "accepted"},
+            },
+            "pause",
+            "Verdict is an estimate, not a validated judgment.",
+            True,
+        ),
     ],
 )
 async def test_sync_state_receipt_v1_shapes_parse_cleanly(

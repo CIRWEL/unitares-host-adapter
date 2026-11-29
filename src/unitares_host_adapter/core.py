@@ -377,6 +377,10 @@ class UnitaresAdapter:
             # Bindings already handle errors fail-open. Do not manufacture a
             # successful governance decision from an unrecognized response.
             raise ValueError("UNITARES response contains no supported policy action")
+        if not message and action != "proceed":
+            caveat = raw.get("verdict_caveat")
+            if isinstance(caveat, str) and caveat:
+                message = caveat
         return Verdict(
             action=action,  # type: ignore[arg-type]
             message=message,
