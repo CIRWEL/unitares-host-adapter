@@ -95,7 +95,7 @@ The candidate remains alpha and unpublished. Before a catalog update, validate o
 
 ### Failures and policy actions
 
-In both versions, verdicts are recorded on the server, but the default plugin does not show them to the agent or enforce them. Hook failures are fail-open: Hermes continues after a governance error. The hooks are synchronous, so a slow or unreachable server can still delay a turn. Transport defaults are 10 seconds for connection and 30 seconds for each tool operation; discovery and onboarding may require multiple operations, so these are not a single deadline for the whole hook. After three consecutive failed guarded operations, the adapter stops retrying for that session until finalize/reset clears its failure state.
+In both versions, policy actions are recorded on the server, but the default plugin does not show them to the agent or enforce them. Hook failures are fail-open: Hermes continues after a governance error. The hooks are synchronous, so a slow or unreachable server can still delay a turn. Transport defaults are 10 seconds for connection and 30 seconds for each tool operation; discovery and onboarding may require multiple operations, so these are not a single deadline for the whole hook. After three consecutive failed guarded operations, the adapter stops retrying for that session until finalize/reset clears its failure state.
 
 ### Troubleshooting
 
@@ -143,13 +143,13 @@ Adjust both paths for your actual installation and active profile. The script is
 
 The import probe preserves the plugin entrypoint's import-first, bundled-`src` fallback order, so a different site-packages installation is reported rather than hidden. This is a **fresh-load source audit**, not inspection of already-running Python memory, server reachability, or lifecycle success. Restart the CLI/gateway after an upgrade and exercise a real turn separately. The audit never updates, acknowledges drift, or writes UNITARES state. Network/Git/runtime failures remain unknown, not green.
 
-For monitoring, schedule this command in your existing watchdog rather than adding another resident. Keep runtime drift independent of server-guide drift; an unavailable server must not suppress runtime warnings. Forward sanitized status/issue codes instead of arbitrary subprocess output, deduplicate unchanged alerts, and require operator review before changing pins or acknowledging guide changes. The package does not install a scheduler automatically.
+For monitoring, schedule this command in your existing watchdog rather than adding another background agent. Keep runtime drift independent of server-guide drift; an unavailable server must not suppress runtime warnings. Forward sanitized status/issue codes instead of arbitrary subprocess output, deduplicate unchanged alerts, and require operator review before changing pins or acknowledging guide changes. The package does not install a scheduler automatically.
 
 ### Model and UUID contribution credit
 
 Automatic host observations are not an agent signature. Model, provider, harness, and contributing UNITARES UUID are separate fields. Direct MCP access may have a different binding from the lifecycle hook. The UUID in `plugin-data/unitares/sessions.json` is an ancestry hint, not authority to sign or write as that identity.
 
-For intentional contribution credit, first verify the current episode through its proof-bearing MCP binding and read back that exact episode. Then use the repository's contribution policy; an optional explicit trailer convention is `Agent-Model`, `Agent-UUID`, `Agent-Harness`, and `Agent-Provider`. Never infer a provider, claim a missing model, copy a resident/cached UUID, or persist proof tokens. These trailers document provenance; they do not create GitHub account co-authorship or a DCO `Signed-off-by`. This adapter does not automatically sign commits or PRs.
+For intentional contribution credit, first verify the current episode through its proof-bearing MCP binding and read back that exact episode. Then use the repository's contribution policy; an optional explicit trailer convention is `Agent-Model`, `Agent-UUID`, `Agent-Harness`, and `Agent-Provider`. Never infer a provider, claim a missing model, copy a background-agent or cached UUID, or persist proof tokens. These trailers document provenance; they do not create GitHub account co-authorship or a DCO `Signed-off-by`. This adapter does not automatically sign commits or PRs.
 
 ### Advanced: manual binding and per-tool modes
 
@@ -191,7 +191,7 @@ Per-tool modes require explicit registration **and matching hook declarations** 
 
 | Registration option | Add to `provides_hooks` | Behavior |
 |---|---|---|
-| `enable_gate=True` | `pre_tool_call` | Ask governance before a tool call; block on a blocking verdict. Errors remain fail-open. |
+| `enable_gate=True` | `pre_tool_call` | Ask governance before a tool call; block on a blocking policy action (`pause` or `reject`). Errors remain fail-open. |
 | `enable_ambient=True` | `transform_tool_result` | Append governance annotations to tool results the agent sees. |
 | `enable_outcomes=True` | `post_tool_call` | Send tool success/failure observations. |
 
@@ -264,7 +264,7 @@ The [UNITARES server](https://github.com/cirwel/unitares) owns the durable recor
 
 **v0.4.0a1 — unpublished alpha candidate.** Signatures may change before 1.0.
 
-Version 0.3.3 reads current UNITARES `sync_state` decision envelopes (`action_summary` and `state_summary`) as well as older canonical verdict responses. Opt-in gates respect the final policy action and typed `AGENT_PAUSED` refusals on later calls; an advisory cold-start pause deferred by policy does not block a tool. Guided decisions remain visible in ambient annotations. Contract fixtures were generated by UNITARES's actual envelope builder at commit [`f5cb44268`](https://github.com/cirwel/unitares/commit/f5cb44268e63247e31ec99ea7dca816e931a8e91), covering minimal, compact, standard, mirror, and full responses. This validates response compatibility; it is not an end-to-end Hermes deployment test.
+Version 0.3.3 reads UNITARES `sync_state` decision envelopes (`action_summary` and `state_summary`) as well as older responses carrying a top-level `verdict` field; the unpublished candidate on `master` also reads compact check-in receipts (`sync_state.receipt.v1`). Opt-in gates respect the final policy action and typed `AGENT_PAUSED` refusals on later calls; an advisory cold-start pause deferred by policy does not block a tool. Guided decisions remain visible in ambient annotations. Contract fixtures were generated by UNITARES's actual envelope builder at commit [`f5cb44268`](https://github.com/cirwel/unitares/commit/f5cb44268e63247e31ec99ea7dca816e931a8e91), covering minimal, compact, standard, mirror, and full responses. This validates response compatibility; it is not an end-to-end Hermes deployment test.
 
 Supported integrations:
 
