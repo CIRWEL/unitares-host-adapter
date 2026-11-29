@@ -326,7 +326,13 @@ class UnitaresAdapter:
         state = state if isinstance(state, dict) else {}
         action = summary.get("action") or state.get("action")
         sub_action = summary.get("sub_action") or state.get("sub_action")
-        message = summary.get("reason") or raw.get("next_action") or ""
+        message = (
+            summary.get("reason")
+            or raw.get("reason")
+            or raw.get("next_action")
+            or raw.get("recovery_hint")
+            or ""
+        )
         margin = state.get("margin") or raw.get("margin")
         if not action:
             nested = raw.get("raw_governance")
@@ -351,6 +357,8 @@ class UnitaresAdapter:
                 or verdict_obj.get("next_action")
                 or source.get("guidance")
                 or source.get("message")
+                or source.get("reason")
+                or source.get("recovery_hint")
                 or message
             )
             margin = margin or decision.get("margin") or source.get("margin") or verdict_obj.get("margin")
@@ -369,6 +377,10 @@ class UnitaresAdapter:
             # Bindings already handle errors fail-open. Do not manufacture a
             # successful governance decision from an unrecognized response.
             raise ValueError("UNITARES response contains no supported policy action")
+        if not message and action != "proceed":
+            caveat = raw.get("verdict_caveat")
+            if isinstance(caveat, str) and caveat:
+                message = caveat
         return Verdict(
             action=action,  # type: ignore[arg-type]
             message=message,
@@ -381,7 +393,7 @@ def _mode_args(mode: "ResponseMode") -> dict[str, str]:
     """Map the adapter's ResponseMode onto process_agent_update's vocabulary.
 
     The server accepts response_mode in {minimal, compact, standard, full,
-    mirror, auto}; the adapter's "lite" is its alias for "minimal"."""
+    mirror, auto, receipt}; the adapter's "lite" is its alias for "minimal"."""
     return {"response_mode": "minimal" if mode == "lite" else mode}
 
 
